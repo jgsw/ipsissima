@@ -469,8 +469,17 @@ const readbackField = StateField.define({
       const doc = tr.state.doc, out = [];
       for (const r of e.value || []) {
         if (r.pos == null || r.pos < 0 || r.pos > doc.length || !r.lines || !r.lines.length) continue;
-        const end = doc.lineAt(r.pos).to;
-        out.push(Decoration.widget({ widget: new ReadbackWidget(r.lines), block: true, side: 1 }).range(end));
+        // AT THE START OF THE NEXT LINE, not the end of this one (2 Dec 2026). Hung off the step
+        // line's end, a block widget made @codemirror/view 6.44 misread the next keystroke typed on
+        // that line: one character typed, and the newline after it went too, joining the step to
+        // the line below -- silently, in the writer's file. Placed before the next line it draws
+        // in the same place and typing on either line is read correctly; the last line of the
+        // file has no next line and keeps the old anchor.
+        const line = doc.lineAt(r.pos);
+        const next = line.number < doc.lines ? doc.line(line.number + 1).from : null;
+        out.push(next != null
+          ? Decoration.widget({ widget: new ReadbackWidget(r.lines), block: true, side: -1 }).range(next)
+          : Decoration.widget({ widget: new ReadbackWidget(r.lines), block: true, side: 1 }).range(line.to));
       }
       out.sort((a, b) => a.from - b.from);
       deco = Decoration.set(out, true);

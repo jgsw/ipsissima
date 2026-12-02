@@ -1613,7 +1613,17 @@ async function mechanismEditorChecks(browser) {
     ed.view.dispatch({ selection: { anchor: p, head: p + 5 } });
     ed.view.contentDOM.focus();
   });
+  const typedOver = await page.evaluate(() => {
+    const t = window.__ARGDOWN_EDITOR__.getText(), p = t.indexOf("from: work, to: reint") + "from: work, to: ".length;
+    return t.slice(0, p) + "re" + t.slice(p + 5);
+  });
   await page.keyboard.type("re", { delay: 40 });
+  /* TYPING ON A STEP LINE CHANGES ONLY WHAT WAS TYPED (2 Dec 2026). With the readback hung off the
+   * line's end, @codemirror/view 6.44 took the newline after it as well, joining the step to the
+   * next line. Mutation: anchor the readback at `line.to`, side 1, again. */
+  const typedNow = await page.evaluate(() => window.__ARGDOWN_EDITOR__.getText());
+  check(typedNow === typedOver, "mechanism editor: typing on a step line under its readback changes only what was typed",
+        typedNow.split("\n").length + " lines, expected " + typedOver.split("\n").length);
   let offered = [];
   try {
     await page.waitForSelector(".cm-tooltip-autocomplete", { timeout: 4000 });
