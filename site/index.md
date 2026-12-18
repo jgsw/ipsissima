@@ -163,6 +163,12 @@ them.
 [releases page](https://github.com/jgsw/ipsissima/releases) and open it. You will need
 [Node](https://nodejs.org) on the machine; Claude Desktop provides the rest.
 
+**In Claude Code it is a plugin**: with [uv](https://docs.astral.sh/uv/) on the machine, type
+`/plugin install ipsissima --marketplace jgsw/ipsissima`. For Cowork, add the marketplace
+`jgsw/ipsissima` under **Plugins** in Claude.
+[The plugin's README](https://github.com/jgsw/ipsissima/blob/main/plugins/ipsissima/README.md)
+says everything it runs, reads, writes and sends. Node is needed here too.
+
 **In a terminal it is one line**: `uvx ipsissima-mcp` runs the released server straight from
 [PyPI](https://pypi.org/project/ipsissima-mcp/) — so
 `claude mcp add ipsissima -- uvx ipsissima-mcp` is the whole install for Claude Code, and any
