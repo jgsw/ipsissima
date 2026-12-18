@@ -228,7 +228,11 @@ if (!chromium) {
     }, files);
     // A MAP WITH ITS REPORT, AND A TEXT WITH PAGES. The map also carries two appraisal claims of its
     // own (still legal), for the tint and for Weigh.
-    const MAPX = MAP.replace("title: One of each", "title: One of each\ndefaults:\n    chapter: \"source/t.md\"") + '\n# Appraisal {isGroup: true}\n\n' +
+    // A short chain too, so that a table link can be followed from the Mechanism view.
+    const MAPX = MAP.replace("title: One of each", "title: One of each\ndefaults:\n    chapter: \"source/t.md\"\nmechanism:\n" +
+        "    states:\n        fee: {label: \"A fee\", role: intervention}\n        uptake: {label: \"Uptake\", role: outcome}") +
+      '\n[Step]: A fee cuts uptake.\n    {causes: {from: fee, to: uptake, sign: "-", basis: asserted}}\n    +> [Main]\n' +
+      '\n# Appraisal {isGroup: true}\n\n' +
       '[Stated]\n    <- [Doubt]: The stated premise is doubtful. #appraisal {fidelity: "imputation", warrant: "x"}\n\n' +
       '[Account A]\n    <- [A is doubtful]: The appraiser\'s reason against A. #appraisal {fidelity: "imputation", warrant: "x"}\n';
     const SRC = "<!-- p.1 begins here -->\nThe first page of the text.\n\n<!-- p.2 begins here -->\nThe second page of the text.\n";
@@ -256,6 +260,15 @@ if (!chromium) {
     await page.locator("#apprbody a.apl", { hasText: "the accounts" }).click();
     await settle(page, 400);
     check(await page.locator("#tables").isVisible(), "a table link opens the table");
+    if (await page.locator("#tables").isVisible()) await page.locator('#tables [data-tables-close]').click();
+    // FROM THE MECHANISM VIEW, which keeps the panel hidden, the link brings the reasons back with it.
+    // Mutation: drop the switch to Reasons in apprGoTable -> the panel opens unseen.
+    await page.locator('#view [data-v="mechanism"]').click();
+    await settle(page, 500);
+    const inMech = await page.evaluate(() => document.querySelector('#view [data-v="mechanism"]').classList.contains("on"));
+    await page.locator("#apprbody a.apl", { hasText: "the accounts" }).click();
+    await settle(page, 400);
+    check(inMech && await page.locator("#tables").isVisible(), "a table link followed from the Mechanism view shows the table", "in Mechanism first: " + inMech);
     if (await page.locator("#tables").isVisible()) await page.locator('#tables [data-tables-close]').click();
     check((await state()).bundle.includes("one.appraisal.md"), "a saved bundle carries the report");
     await page.locator('#appr [data-close="appraisal"]').click();

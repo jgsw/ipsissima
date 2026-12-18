@@ -3528,6 +3528,9 @@ function apprGoTable(frame){
   L.forEach(function(T, i){ if (k < 0 && (T.key === "case:" + frame || T.key === "account:" + frame)) k = i; });
   if (k < 0) { showNote("This map has no table called \u201c" + frame + "\u201d."); return; }
   if (!PANES.map) setPane("map", true);
+  // THE MECHANISM VIEW KEEPS THE TABLES PANEL HIDDEN, so a table asked for from there opened unseen
+  // and the link seemed dead (the Bates pilot, 18 Dec 2026). The table sits over the reasons.
+  if (ARRANGEMENT === "mechanism") setArrangement("reasons");
   tablesOpen(k);
 }
 /** The text at a printed page: the chapter whose page markers hold it, at the line where it begins. */
