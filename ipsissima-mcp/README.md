@@ -548,6 +548,11 @@ answer Zotero's own permission dialog (which names Ipsissima, and whose grant yo
 in Zotero's Settings ▸ Advanced), and only to the Zotero on this machine — the server never
 contacts zotero.org.
 
+**When Zotero updates.** A new Zotero may change its database. The lookup checks that everything
+it reads is still there: if it is, it answers, and says when the database is newer than any this
+version was checked against; if it is not, it refuses and says what is missing, rather than give
+a wrong answer about your library.
+
 ---
 
 ## What the server offers

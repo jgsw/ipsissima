@@ -295,11 +295,19 @@ def test_server(d):
                   (out.get("pairing") or {}).get("extract_from"), html)
             check("  and pages it by this record's scan",
                   (out.get("pairing") or {}).get("page_numbers_from"), scan)
+            # A NEWER NUMBER ALONE IS READ, with a note; Zotero's own mark of a break is not.
+            c = sqlite3.connect(d / "zotero" / "zotero.sqlite")
+            c.execute("UPDATE version SET version = 100000")
+            c.commit()
+            c.close()
+            out = result(await s3.call_tool("zotero_lookup", {"key": "RD7RL3YD"}))
+            check("  a newer Zotero schema is read, and the answer says so",
+                  (out.get("ok"), "100000" in str(out.get("notes"))), (True, True))
             # A SCHEMA REFUSAL IS AN ANSWER. It is raised as SystemExit, which `except
             # Exception` does not catch: it took the whole server down, and the client waited
             # on a reply that would never come. Hence the timeout -- the fault is a hang.
             c = sqlite3.connect(d / "zotero" / "zotero.sqlite")
-            c.execute("UPDATE version SET version = 100000")
+            c.execute("INSERT INTO version VALUES ('compatibility', 100000)")
             c.commit()
             c.close()
             try:
@@ -307,8 +315,9 @@ def test_server(d):
                     s3.call_tool("zotero_lookup", {"key": "RD7RL3YD"}), 60))
             except (asyncio.TimeoutError, Exception) as e:
                 out = {"error": f"no answer: {e!r}"}
-            check("  a newer Zotero schema is refused in words",
-                  (out.get("ok"), "SCHEMA_MAX" in out.get("error", "")), (False, True))
+            check("  a database Zotero marks incompatible is refused in words",
+                  (out.get("ok"), "incompatible with older programs" in out.get("error", "")),
+                  (False, True))
         await _session(with_library, env={"ZOTERO_DATA_DIR": str(d / "zotero"),
                                           "PYTHONPATH": str(ROOT / "src")})
 

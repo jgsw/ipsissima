@@ -326,32 +326,88 @@ if old is None:
 else:
     os.environ["ZOTERO_DATA_DIR"] = old
 
-print("\na schema this file has not been read against is refused")
-with tempfile.TemporaryDirectory() as td:
-    p = Path(td) / "v.sqlite"
-    c = sqlite3.connect(p)
-    c.execute("CREATE TABLE version (schema TEXT, version INTEGER)")
-    c.execute("INSERT INTO version VALUES ('userdata', ?)", (Z.SCHEMA_MAX,))
-    c.commit()
-    Z._check_schema(c)                       # at the ceiling: fine
-    check("the checked version passes", True, True)
-    c.execute("UPDATE version SET version=?", (Z.SCHEMA_MAX + 1,))
-    c.commit()
+print("\na newer schema is read, and checked, not refused by its number")
+
+
+def stamped(lib, **versions):
+    """Give a synthetic library these schema numbers and close it."""
+    for name, n in versions.items():
+        lib.db.execute("INSERT OR REPLACE INTO version VALUES (?, ?)", (name, n))
+    lib.close()
+
+
+def refusal(**query):
+    """What a lookup says when it refuses; None when it answers."""
     try:
-        Z._check_schema(c)
-        check("a newer schema is refused", False, True)
+        Z.lookup(**query)
     except SystemExit as e:
-        check("a newer schema is refused", "SCHEMA_MAX" in str(e), True)
-    c.close()
-# A database with no version table at all is left to the queries rather than refused.
-with tempfile.TemporaryDirectory() as td:
-    p = Path(td) / "n.sqlite"
-    c = sqlite3.connect(p)
-    c.execute("CREATE TABLE items (itemID INTEGER)")
-    c.commit()
-    Z._check_schema(c)
-    check("  a database with no version table is not refused", True, True)
-    c.close()
+        return str(e)
+    return None
+
+
+def one_record(lib):
+    lib.record("REC00001", "Proof of an External World", ["Moore"], date="1939")
+    lib.attach("ATT00001", "REC00001", "moore.html", "text/html")
+
+
+with library() as lib:
+    one_record(lib)
+    stamped(lib, userdata=Z.SCHEMA_CHECKED, compatibility=Z.COMPATIBILITY_CHECKED)
+    out = Z.lookup(key="REC00001")
+    check("the checked schema answers with no note", (out["ok"], "notes" in out), (True, False))
+with library() as lib:
+    one_record(lib)
+    # Steps 132 and 133 of Zotero's main branch, as they are written there.
+    lib.db.executescript("CREATE TABLE syncedSettings (setting TEXT); CREATE TABLE groups (groupID INT);"
+                         "ALTER TABLE syncedSettings ADD COLUMN clientVersion INT NOT NULL DEFAULT 0;"
+                         "ALTER TABLE groups ADD COLUMN owner INT;")
+    stamped(lib, userdata=Z.SCHEMA_CHECKED + 2, compatibility=Z.COMPATIBILITY_CHECKED)
+    out = Z.lookup(key="REC00001")
+    check("a newer one whose layout still serves is read",
+          (out["ok"], [a["key"] for a in out["attachments"]]), (True, ["ATT00001"]))
+    check("  and the answer says it is newer", str(Z.SCHEMA_CHECKED + 2) in out["notes"][0], True)
+    out = Z.lookup(title="no such work")
+    check("  as does an answer that nothing matches",
+          (out["error"], len(out.get("notes", []))), ("nothing in Zotero matches", 1))
+with library() as lib:
+    one_record(lib)
+    lib.db.execute("ALTER TABLE itemAttachments RENAME COLUMN path TO filePath")
+    stamped(lib, userdata=Z.SCHEMA_CHECKED + 1)
+    check("a column the queries name that is gone is refused, by name",
+          "itemAttachments.path" in (refusal(key="REC00001") or ""), True)
+with library() as lib:
+    one_record(lib)
+    lib.db.execute("ALTER TABLE creators RENAME TO people")
+    stamped(lib, userdata=Z.SCHEMA_CHECKED + 1)
+    check("  and so is a table", "the table creators" in (refusal(key="REC00001") or ""), True)
+with library() as lib:
+    one_record(lib)
+    stamped(lib, userdata=Z.SCHEMA_CHECKED + 1, compatibility=Z.COMPATIBILITY_CHECKED + 1)
+    check("Zotero's own mark that older programs must stop is obeyed",
+          "incompatible with older programs" in (refusal(key="REC00001") or ""), True)
+with library() as lib:
+    one_record(lib)
+    lib.db.execute("UPDATE itemAttachments SET path = 'stored/ATT00001/moore.html'")
+    stamped(lib, userdata=Z.SCHEMA_CHECKED + 1)
+    check("paths written a new way are refused, not reported as no file",
+          "file paths" in (refusal(key="REC00001") or ""), True)
+with library() as lib:
+    one_record(lib)
+    # NOT DOWNLOADED is not a changed path: one folder gone, one holding only Zotero's own file.
+    lib.attach("ATT00002", "REC00001", "moore.pdf", "application/pdf")
+    shutil.rmtree(lib.root / "storage" / "ATT00001")
+    (lib.root / "storage" / "ATT00002" / "moore.pdf").unlink()
+    (lib.root / "storage" / "ATT00002" / ".zotero-ft-cache").write_text("x")
+    stamped(lib, userdata=Z.SCHEMA_CHECKED + 1)
+    check("files left on Zotero's server are not taken for that", refusal(key="REC00001"), None)
+    check("  and the answer is that none is stored locally",
+          "stored locally" in Z.lookup(key="REC00001")["error"], True)
+# A database with no version table at all is judged by its layout alone.
+with library() as lib:
+    one_record(lib)
+    lib.db.execute("DROP TABLE version")
+    lib.close()
+    check("a database with no version table is not refused", Z.lookup(key="REC00001")["ok"], True)
 
 print()
 if fails:

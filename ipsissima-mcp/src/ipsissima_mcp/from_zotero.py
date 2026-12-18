@@ -38,13 +38,16 @@ import os
 import re
 import sqlite3
 import shutil
+import sys
 import tempfile
 import unicodedata
 from pathlib import Path
 
-#: The newest `userdata` schema this file has been read against. Zotero's layout is not a public
-#: interface, and every query below names columns in it. Refusing above a checked ceiling turns a
-#: silently wrong answer into a message; see `_check_schema`.
+#: The newest `userdata` schema this file has been read against. NOT A CEILING (18 Dec 2026). It
+#: was one, and a newer number refused every lookup; but Zotero raises the number for every
+#: change, and neither of the two that forced a release here (130, 131) touched a table this file
+#: reads. Above it, the answer is now checked instead of refused, and carries a note saying so:
+#: see `_check_schema` and `_check_paths`.
 #:
 #: 130 CHECKED 17 Oct 2026, on Zotero 10.0.5. The step is Zotero's own consolidation: it re-runs
 #: 122-129, testing for each change before making it, and adds nothing new. Read against
@@ -62,7 +65,28 @@ from pathlib import Path
 #: Every column queried below is still present in the live library, no `storage:` path has a
 #: separator left, and Dewey's "Experience and nature" (C4UXPZEL) comes back with its EPUB,
 #: C398Q642, by record key, attachment key and title.
-SCHEMA_MAX = 131
+#:
+#: 131 is still the schema of Zotero 10.0.11 (18 Dec 2026). 132 and 133 are on Zotero's main
+#: branch, unreleased: a column each on `syncedSettings` and `groups`, which no query here reads.
+SCHEMA_CHECKED = 131
+
+#: Zotero's own word for "an older program must not open this": the `compatibility` number, which
+#: an upgrade step raises BY HAND when it breaks the layout for earlier versions (`schema.js`,
+#: `_updateCompatibility`). Above the one checked, the file is left alone.
+COMPATIBILITY_CHECKED = 9
+
+#: Every table and column the queries in `_library` name. Their being there is what those queries
+#: need, whatever the schema is numbered.
+NEEDS = {
+    "items": ("itemID", "key", "dateAdded"),
+    "deletedItems": ("itemID",),
+    "fields": ("fieldID", "fieldName"),
+    "itemData": ("itemID", "fieldID", "valueID"),
+    "itemDataValues": ("valueID", "value"),
+    "creators": ("creatorID", "lastName"),
+    "itemCreators": ("itemID", "creatorID", "orderIndex"),
+    "itemAttachments": ("itemID", "parentItemID", "linkMode", "contentType", "path"),
+}
 
 #: Best first: the order of the list is what decides. Markdown is gold, what pandoc reads is
 #: silver, a PDF is bronze (G2) -- a heading in the first two is a heading because the document
@@ -120,18 +144,72 @@ def storage_dir():
     return data_dir() / "storage"
 
 
+def _refuse(why):
+    raise SystemExit(f"{why} Nothing was read from it, because a wrong answer about the library "
+                     f"would be worse than none. A newer Ipsissima-MCP may read it: "
+                     f"check_for_updates says whether there is one. Until then, give the file's "
+                     f"own path instead of looking it up.")
+
+
 def _check_schema(db):
-    """Refuse a layout this file has not been read against, rather than answer wrongly."""
+    """Refuse a layout the queries cannot be trusted on; None, or a note for a newer one.
+
+    THE LAYOUT, NOT ITS NUMBER. Refused: a table or column the queries name that is gone, and a
+    `compatibility` above the one checked, which is Zotero saying so itself. A newer `userdata`
+    number alone is not refused. It comes back as a note, and `_library` then also checks that
+    the stored files are where the paths say.
+    """
+    missing = []
+    for table, columns in NEEDS.items():
+        there = {r[1].lower() for r in db.execute(f"PRAGMA table_info({table})")}
+        if not there:
+            missing.append(f"the table {table}")
+        else:
+            missing += [f"{table}.{c}" for c in columns if c.lower() not in there]
+    if missing:
+        _refuse(f"Zotero's database is laid out differently from the one this version reads: "
+                f"{', '.join(missing)} not found.")
     try:
-        row = db.execute("SELECT version FROM version WHERE schema='userdata'").fetchone()
+        version = dict(db.execute("SELECT schema, version FROM version"))
     except sqlite3.Error:
-        return                                  # no version table: leave it to the queries
-    if row and row[0] > SCHEMA_MAX:
-        raise SystemExit(
-            f"Zotero's userdata schema is version {row[0]}; this has been checked against "
-            f"{SCHEMA_MAX}.\nThe queries here name columns in a layout that is not a public "
-            "interface, so a newer one may\nreturn the wrong rows rather than fail. Check "
-            "`attachments()` against the new schema and raise\nSCHEMA_MAX in from_zotero.py.")
+        return None                             # no version table: the layout is what there is
+    if version.get("compatibility", 0) > COMPATIBILITY_CHECKED:
+        _refuse(f"Zotero has marked its database as incompatible with older programs "
+                f"(compatibility {version['compatibility']}; this version knows "
+                f"{COMPATIBILITY_CHECKED}).")
+    if version.get("userdata", 0) > SCHEMA_CHECKED:
+        return (f"Zotero's database is newer than the one this version was checked against "
+                f"(schema {version['userdata']}; checked to {SCHEMA_CHECKED}). Everything the "
+                f"lookup reads is still there, so it was read as usual; if an answer looks wrong, "
+                f"check_for_updates says whether there is a newer Ipsissima-MCP.")
+    return None
+
+
+def _check_paths(stored):
+    """Refuse an unfamiliar layout whose paths no longer lead to the files.
+
+    A COLUMN CAN KEEP ITS NAME AND CHANGE ITS MEANING: schema step 128 rewrote some `storage:`
+    paths. `_library` passes over a path with no file at the end of it, so a new way of writing
+    them would come out as "no file stored locally" for every record -- wrong, and quiet.
+
+    A FILE NOT DOWNLOADED IS NOT THAT. Zotero can leave files on its server until they are
+    opened, and then the folder is absent or holds only Zotero's own dot-files. What gives a
+    changed path away is a folder that HOLDS a file the path does not name. In the author's
+    library, of 3,463 stored files, 3,231 resolve, 231 are not downloaded and 1 is such a case
+    (18 Dec 2026); a changed format would make it nearly all of them.
+    """
+    found = lost = 0
+    storage = storage_dir()
+    for key, path in stored:
+        folder = storage / key
+        if path.startswith("storage:") and (folder / path.split("storage:", 1)[1]).exists():
+            found += 1
+        elif folder.is_dir() and any(not f.name.startswith(".") for f in folder.iterdir()):
+            lost += 1
+    if lost > found:
+        _refuse(f"Zotero's database is newer than the one this version was checked against, and "
+                f"its file paths are written in a way this version does not follow ({lost} "
+                f"stored files are in their folders but not where the database says).")
 
 
 @contextlib.contextmanager
@@ -163,7 +241,6 @@ def _db():
             shutil.copy(wal, tmp.with_name("z.sqlite-wal"))
         db = sqlite3.connect(tmp)
         try:
-            _check_schema(db)
             yield db
         finally:
             db.close()
@@ -174,13 +251,15 @@ def _kind(ctype, filename):
 
 
 def _library(db):
-    """Every live record and every stored attachment, read once: ({key: record}, {att: record}).
+    """Every live record and every stored attachment, read once:
+    ({key: record}, {att: record}, None or a note that the schema is newer than any checked).
 
     THE WHOLE LIBRARY, NOT A FILTERED QUERY. Finding the other records of a work means comparing
     titles after folding case, accents and punctuation, and SQL has no fold for that; a query
     narrowed first by LIKE would miss exactly the sibling whose title is punctuated differently.
     One pass over a copy the size of this library costs less than the copy itself.
     """
+    note = _check_schema(db)
     # THE TRASH IS NOT THE LIBRARY. A deleted attachment, or a live attachment hanging off a
     # deleted parent, is still joined by every table below -- Zotero marks rather than removes.
     # Eleven items in this library were reachable through a deleted parent, and returning one
@@ -213,6 +292,11 @@ def _library(db):
                     attachments=[])
 
     rows = list(db.execute("SELECT itemID, parentItemID, contentType, path FROM itemAttachments"))
+    if note:
+        # linkMode 0 and 1 are files Zotero stores; 2 and 3 are links, with no folder of their own.
+        _check_paths([(items[i]["key"], path) for i, path in db.execute(
+            "SELECT itemID, path FROM itemAttachments WHERE linkMode IN (0, 1)")
+            if path and i in items])
     attached = {r[0] for r in rows}
     records = {items[i]["key"]: record(i, items[i]["key"]) for i in items if i not in attached}
     owner = {}
@@ -251,7 +335,7 @@ def _library(db):
         # twice, the later save is the one the reader meant.
         rec["attachments"].sort(key=lambda a: a["key"])
         rec["attachments"].sort(key=lambda a: a["added"], reverse=True)
-    return records, owner
+    return records, owner, note
 
 
 def _fold(s):
@@ -406,12 +490,13 @@ def lookup(key=None, doi=None, title=None):
     `ranked` are the rest of the library's copies of the same work.
     """
     with _db() as db:
-        records, owner = _library(db)
+        records, owner, note = _library(db)
     anchors = _anchors(records, owner, key=key, doi=doi, title=title)
     if not anchors:
-        return dict(ok=False, error="nothing in Zotero matches")
+        # THE NOTE MATTERS MOST HERE: "nothing matches" is a claim about the library.
+        return dict(ok=False, error="nothing in Zotero matches", **({"notes": [note]} if note else {}))
     mine = {r["key"] for r in anchors}
-    related, notes = [], []
+    related, notes = [], [note] if note else []
     for anchor in anchors:
         if not _title(anchor["title"]):
             notes.append(f"record {anchor['key']} has no title, so no other record of the same "
@@ -497,7 +582,9 @@ def _advice(ranked, records):
 def attachments(item_key=None, doi=None, title=None):
     """Every local attachment of the matching record(s): [{key, kind, path, title, journal}]."""
     with _db() as db:
-        records, owner = _library(db)
+        records, owner, note = _library(db)
+    if note:
+        print(f"  {note}", file=sys.stderr)
     return [a for r in _anchors(records, owner, key=item_key, doi=doi, title=title)
             for a in r["attachments"]]
 

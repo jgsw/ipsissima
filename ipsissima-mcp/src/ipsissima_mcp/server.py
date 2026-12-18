@@ -1322,8 +1322,8 @@ if _zotero_available():
             return dict(ok=False, error="give one of doi, key or title")
         try:
             return from_zotero.lookup(key=key, doi=doi, title=title)
-        # SystemExit TOO: it is how `_check_schema` refuses a layout it has not been read
-        # against, and it is not an Exception -- uncaught, the refusal meant for the user
+        # SystemExit TOO: it is how `_check_schema` refuses a layout its queries cannot be
+        # trusted on, and it is not an Exception -- uncaught, the refusal meant for the user
         # ended the tool call instead of being the answer to it.
         except (Exception, SystemExit) as e:
             return dict(ok=False, error=f"could not read the Zotero database: {e}")
