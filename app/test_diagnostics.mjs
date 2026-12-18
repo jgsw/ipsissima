@@ -240,7 +240,11 @@ if (!chromium) {
     const SRC = "<!-- p.1 begins here -->\nThe first page of the text.\n\n<!-- p.2 begins here -->\nThe second page of the text.\n";
     const REPORT = "# Appraisal\n\nThe argument rests on \u2039Stated\u203a, which the text never defends (p. 2).\n\n" +
       "The rival accounts are set out in [the accounts](#table:explains).\n\nAnd \u2039No such claim\u203a is named in error.\n\n" +
-      "What counts as [uptake](#state:uptake) is left open.\n\nThe step \u2039Step\u203a runs from [a fee](#state:fee) to uptake.\n";
+      "What counts as [uptake](#state:uptake) is left open.\n\n" +
+      // Long enough that following the step must scroll, and the step's paragraph under a heading.
+      "A paragraph of the report that names nothing on the map.\n\n".repeat(40) +
+      "## The chain\n\nThe step \u2039Step\u203a runs from [a fee](#state:fee) to uptake.\n\n" +
+      "A paragraph after it, so that the pane can scroll the step to its top.\n\n".repeat(40);
     await open([{ path: "one.argdown", text: MAPX }, { path: "one.appraisal.md", text: REPORT }, { path: "t.md", text: SRC }]);
     await settle(page, 900);
     // The walkthrough offers itself on a first map; a reader closes it.
@@ -298,6 +302,11 @@ if (!chromium) {
     await page.mouse.click(arrow.x, arrow.y);
     await settle(page, 300);
     check(/runs from/.test(await followed()), "selecting a step brings the report to the paragraph naming its claim", await followed());
+    // Mutation: scroll to the paragraph alone, as at first -> the heading is cut off above the pane.
+    const heads = await page.evaluate(() => { const b = document.getElementById("apprbody").getBoundingClientRect(),
+      h = Array.from(document.querySelectorAll("#apprbody h2")).filter(x => /The chain/.test(x.textContent))[0].getBoundingClientRect();
+      return { body: Math.round(b.top), head: Math.round(h.top), scrolled: document.getElementById("apprbody").scrollTop }; });
+    check(heads.scrolled > 0 && heads.head >= heads.body, "and the heading right above it comes into view with it", JSON.stringify(heads));
     await fBtn.click();
     check(await page.locator("#apprbody .apfollow").count() === 0, "turned off, the mark goes");
     await page.locator('#view [data-v="reasons"]').click();
