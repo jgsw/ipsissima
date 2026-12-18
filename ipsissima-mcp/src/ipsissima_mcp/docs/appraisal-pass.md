@@ -136,6 +136,28 @@ Three or four steps argued to a verdict are worth more than every step in a line
 Look in the user's own Zotero library before the web: it is on their machine, and it holds full
 texts where the web often gives only an abstract.
 
+**Ask for the papers; do not fetch them.** Once the searches have found the sources a step needs,
+look each up with `zotero_lookup`, by DOI or else by title. For every source the library lacks, or
+holds without a file, give the user a reading list, and wait for their answer before reading any
+publisher's page. Do not download papers from publishers' sites yourself. Most licences, an
+institution's included, forbid automated or systematic downloading, and the sites often refuse it
+anyway: four of the six the pilot tried did. With the list, the access is the user's own, through
+their institution, and the papers stay in their library for next time. (Added 18 December 2026.)
+
+The reading list has two parts:
+- **The identifiers alone,** one to a line, in a code block: a DOI, an ISBN for a book, an arXiv ID
+  for a preprint. Zotero's Add Item by Identifier (the wand on its toolbar) takes several pasted at
+  once.
+- **The same works with what each is for,** the ones the steps need most first: author, year, the
+  title in italics, the step as ‹title›, and the kind (*the same study*, *another study*, *at
+  scale*). Give a link to the page of any work with no identifier.
+
+Tell the user that this adds the records only. For the full texts, they open each work while signed
+in through their institution and save it with the Zotero Connector. Zotero's Find Available PDF
+adds open-access copies. Ask them to say when they have saved what they can, or to go on without.
+Then read each work from the file `zotero_lookup` names. For a work they could not get, read what
+the web offers openly. If that is only the abstract, say so on the card.
+
 **The cards go in the report**, in a section of their own after the ranked criticisms. A finding
 strong enough to rank among the criticisms is ranked there as well, with a pointer to its card.
 

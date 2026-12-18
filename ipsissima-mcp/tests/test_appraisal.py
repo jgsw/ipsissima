@@ -117,6 +117,9 @@ if server:
         ev = p["appraisal"]["evidence"]
         check("the evidence option is offered, with a cost and its method", (ev["id"], bool(ev["cost"]), "part 4" in ev["method"]), ("evidence", True, True))
         check("and the user is told of it, and that it searches the web", "appraisal.evidence" in p["next"] and "web" in ev["what"], True)
+        # PAPERS ARE ASKED FOR, NOT FETCHED (18 Dec 2026): licences forbid automated downloading, so the
+        # user is given a list to add to Zotero through their own access.
+        check("and that papers it lacks come as a reading list for Zotero", "reading list" in ev["what"] and "Zotero" in ev["what"], True)
         check("a map with no mechanism: the steps are the text's causal claims", "records no mechanism" in ev["what"], True)
         (td / "paper.argdown").write_text(MAP.replace("===\n", "===\nmechanism:\n    question: \"How?\"\n", 1), encoding="utf-8")
         p = server.argdown_plan([str(td / "paper.md")], intent="appraise")
