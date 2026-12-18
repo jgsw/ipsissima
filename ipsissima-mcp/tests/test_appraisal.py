@@ -104,6 +104,7 @@ if server:
         p = server.argdown_plan([str(td / "paper.md")], intent="appraise")
         check("no map: three routes", [r["id"] for r in p["appraisal"]["routes"]], ["text", "pooled", "map"])
         check("no map: the user is asked which", any(q["id"] == "appraisal-route" for q in p["questions"]), True)
+        check("no map: the evidence option is offered too", (p["appraisal"]["evidence"]["id"], "appraisal.evidence" in p["next"]), ("evidence", True))
         (td / "paper.argdown").write_text(MAP, encoding="utf-8")
         p = server.argdown_plan([str(td / "paper.md")], intent="appraise")
         check("a map: appraise from it", [r["id"] for r in p["appraisal"]["routes"]], ["from-map"])
@@ -111,6 +112,15 @@ if server:
         check("a map: its report is named", p["appraisal"]["report"], [str(td / "paper.appraisal.md")])
         a = server.argdown_audit(str(td / "paper.argdown"))
         check("the audit runs on a map", a["ok"], True)
+        # TESTING THE MECHANISM AGAINST THE EVIDENCE is offered with its cost, never run unasked
+        # (ruling 1 of 18 Dec 2026). Mutation: drop `evidence=` from the plan -> KeyError here.
+        ev = p["appraisal"]["evidence"]
+        check("the evidence option is offered, with a cost and its method", (ev["id"], bool(ev["cost"]), "part 4" in ev["method"]), ("evidence", True, True))
+        check("and the user is told of it, and that it searches the web", "appraisal.evidence" in p["next"] and "web" in ev["what"], True)
+        check("a map with no mechanism: the steps are the text's causal claims", "records no mechanism" in ev["what"], True)
+        (td / "paper.argdown").write_text(MAP.replace("===\n", "===\nmechanism:\n    question: \"How?\"\n", 1), encoding="utf-8")
+        p = server.argdown_plan([str(td / "paper.md")], intent="appraise")
+        check("a map with one: not said", "records no mechanism" in p["appraisal"]["evidence"]["what"], False)
     # THE FOLDER ABOVE COUNTS ONLY FROM `source/` (CI, 19 Nov 2026: a stray map in /tmp was offered).
     with tempfile.TemporaryDirectory() as td:
         td = Path(td)

@@ -5,7 +5,8 @@ reports what a text says and never evaluates it, so Ipsissima appraises only on 
 this", "what's wrong with it", "its weaknesses", "how could it be strengthened", "assess", "evaluate",
 "how good is the argument". An appraisal assesses three things, where the text has them:
 - **the argumentation:** whether the premises are acceptable and the inferences go through;
-- **the mechanisms:** whether the causal mechanisms it invokes are plausible;
+- **the mechanisms:** whether the causal mechanisms it invokes are plausible, and, only if the user
+  chooses it, whether they stand up against evidence from outside the text (part 4);
 - **the comparisons:** whether its systematic comparisons are cogent.
 
 ## What the trial found, and what follows
@@ -111,6 +112,58 @@ author. A paraphrase gets a page and no quotation marks. Mark recalled literatur
 - **a link to a title, state or table the map does not have** is a fault, with the nearest title.
 
 Repeat until it reports ok.
+
+## 4. The mechanism against the evidence: only when the user chose it
+
+Read this part only when the user chose it from `argdown_plan` (`appraisal.evidence`). It tests
+the steps of the text's mechanism against evidence from outside the text. It costs several times an
+ordinary appraisal, so it is never done unasked. Before you start, tell the user that it will search
+the web. Search with the titles of works and the claims at issue, never with the user's own text.
+(Rulings of 18 December 2026, after the Bates pilot.)
+
+**Which steps.** A step is a claim of the map that carries `causes:`; with no map, a causal claim
+the text makes. Take the few that most rests on: those `argdown_audit` lists first (only asserted,
+put as possibilities, critical questions unanswered), and the step the text's conclusion needs.
+Three or four steps argued to a verdict are worth more than every step in a line.
+
+**Where to look, in this order.**
+1. **The text's own references for the step.** A study the text cites may report what the text does
+   not, or state a condition the text drops. A comparison table (`frames:`) often lists them
+   already. In the pilot this was both the cheapest source and the most productive.
+2. **Independent studies** of the same step.
+3. **Evidence at scale:** what happened where the policy was adopted.
+
+Look in the user's own Zotero library before the web: it is on their machine, and it holds full
+texts where the web often gives only an abstract.
+
+**The cards go in the report**, in a section of their own after the ranked criticisms. A finding
+strong enough to rank among the criticisms is ranked there as well, with a pointer to its card.
+
+**One card for each step:**
+- **The step:** its claim as ‹title›, and the two states it joins as state links.
+- **What the text says:** quoted, with the page, and the evidence the text gives for it.
+- **Outside the text:** each source, marked by kind (*the same study*, *another study*, *at scale*)
+  and by direction (supports, qualifies, cuts against). Say what was read: the full text, or the
+  abstract only. Then say how far it carries, in two parts:
+  - *The kind of evidence:* a trial, a comparison of before with after, a model's attribution,
+    preliminary figures.
+  - *From there to here:* whether it transfers to this step. Answer the questions of the From there
+    to here scheme by name (`argdown_method("mechanism-parallel")` lists them): is the mechanism
+    of action present here; are its support factors; is there a counteracting mechanism here that
+    was absent there. Where the map has a From there to here bridge for the step, these are that
+    bridge's critical questions, and the card answers them.
+- **Looked for, not found:** what was sought and could not be read, and any secondary source.
+- **Verdict:** for the step alone. Say whether the finding is a weakness of the text, a limit of the
+  reconstruction, or both.
+
+**Outside sources are paraphrased, never quoted.** Set their titles in italics: the checker queries
+anything in quotation marks that it cannot find in the text. End with a list, "Sources read", naming
+each source in full, with what was read of it.
+
+**A secondary source is a pointer, not evidence.** A summary by someone else (a research centre's
+digest, a review that reports a study's figures) may say that a primary source exists and roughly
+what it finds. Put it under "Looked for, not found", naming the primary. Its figures stay out of the
+card, and it never carries a verdict: nothing in it can be checked against the work it reports.
 
 ## Handing it over
 

@@ -108,7 +108,8 @@ so a map is not worth making for the appraisal alone unless the user wants one a
 appraisal is a ranked report beside the map, `<map>.appraisal.md`, naming the map's claims as
 ‹their titles› so Ipsissima's Appraisal pane links each to the map; `argdown_check` checks its
 quotations and its links, and `argdown_audit` lists what the map records no reply, reason or
-evidence for.
+evidence for. Testing the mechanism against evidence from outside the text searches the web and
+costs more: the plan offers it (`appraisal.evidence`), and it runs only if the user chooses it.
 
 EXTRACTION ALONE IS A COMPLETE REQUEST. "Just get me the text" or "extract the markdown" stops
 after step 2. Do not go on to reconstruct unless asked.
@@ -353,7 +354,8 @@ def _appraisal_plan(plan, sources, src_tokens):
         finding=("A blind trial (18 Nov 2026) found that a map makes an appraisal more exact and a "
                  "little better argued, but does not find stronger objections. So a map is not worth "
                  "making for the appraisal alone, unless the user wants the map for itself."),
-        caveat="costs are from whole metered sessions in that trial, scaled by this source's words")
+        caveat="costs are from whole metered sessions in that trial, scaled by this source's words",
+        evidence=_evidence_option(maps))
     plan.pop("offers", None)
     plan.pop("mechanism", None)
     if maps:
@@ -370,7 +372,38 @@ def _appraisal_plan(plan, sources, src_tokens):
         plan["next"] = ("put the appraisal-route question to the user, with each route's cost from "
                         "`appraisal.routes`; then read argdown_method(\"appraisal\") and follow the "
                         "route chosen (the map route runs the ORDER OF WORK first)")
+    # OFFERED, NEVER RUN UNASKED (ruling 1 of 18 Dec 2026): it searches the web and costs several
+    # times an ordinary appraisal, so the user hears of it, with its cost, and chooses.
+    plan["next"] += ("; and tell the user, in a sentence with its cost, of the option in "
+                     "`appraisal.evidence` (it searches the web): run its part 4 only if they choose it")
     return plan
+
+
+def _evidence_option(maps):
+    """The mechanism tested against outside evidence: part 4 of the appraisal method.
+
+    THE COST IS ONE PILOT'S, IN SEARCHES AND READS, NOT TOKENS: the Bates pilot (18 Dec 2026) took
+    four steps for about a dozen searches, six source reads and two PDF extractions, and its session
+    was not metered. Said as a count of what will be done, with the caveat, rather than as a token
+    figure nobody measured (B4: the cost model is measured, or it says it is not)."""
+    has_mech = None
+    if maps:
+        try:
+            head = Path(maps[0]).read_text(encoding="utf-8").split("\n===", 1)[0]
+            has_mech = bool(re.search(r"(?m)^mechanism:", head))
+        except OSError:
+            has_mech = None
+    what = ("test the mechanism against the evidence: for the three or four causal steps most rests "
+            "on, read the text's own references, then independent studies, then evidence at scale, "
+            "and write a card for each step in the report. It searches the web (titles and claims "
+            "only, never the user's text); the user's Zotero library is read first")
+    if has_mech is False:
+        what += ". This map records no mechanism, so the steps are the causal claims the text makes"
+    return dict(
+        id="evidence", what=what,
+        cost="about 3 searches and 1–2 source reads per step, on top of the appraisal",
+        caveat="from one pilot (Bates et al. 2012, four steps, 18 Dec 2026), not a metered measurement",
+        method='argdown_method("appraisal"), part 4')
 
 
 #: The conventions a reconstruction is checked against, compressed to ride in a tool result.
