@@ -492,6 +492,7 @@ button.plain.x{padding:.05rem .4rem;line-height:1.1;font-size:15px;border:0}
 #apprbody a.apl{color:var(--accent,#3a7bd5);text-decoration:none;border-bottom:1px dotted currentColor;cursor:pointer}
 #apprbody a.apl:hover,#apprbody a.apl:focus-visible{border-bottom-style:solid}
 #apprbody a.apl.on{background:var(--accent-wash,rgba(58,123,213,.12));border-radius:3px}
+#apprbody .apfollow{background:var(--accent-wash,rgba(58,123,213,.10));border-radius:4px;box-shadow:0 0 0 4px var(--accent-wash,rgba(58,123,213,.10))}
 #apprbody a.apl.missing{color:var(--fg-dim);cursor:help;border-bottom-color:var(--fg-dim)}
 .notefoot{padding:.4rem 0 .2rem;text-align:right}
 .note{border:1px solid var(--line);border-left-width:3px;border-radius:5px;padding:.4rem .55rem;
@@ -1817,6 +1818,10 @@ mark.helphit{background:var(--hit);color:inherit;border-radius:2px}
         <b>Appraisal</b>
         <span id="apprname" class="muted"></span>
         <span class="grow"></span>
+        <!-- FOLLOW THE MAP: the report's links go to the map; this comes back. Off until asked for,
+             as the Manuscript's Follow is, and remembered once chosen. -->
+        <button class="plain" id="apprfollow" aria-pressed="false"
+                title="Follow the map: select a claim, a step or a state, and the report goes to the paragraph that names it. The map does not move.">Follow</button>
         <button class="plain x" data-close="appraisal" title="Close">&times;</button>
       </header>
       <div id="apprbody"></div>
@@ -2280,7 +2285,7 @@ function openingDepth(graph){
     // wide fits at the zoom floor. Only here, on a map being opened -- a rebuild after an edit
     // hands the reader's own rung back and must keep it.
     readableScale: READABLE_SCALE,
-    onLocate: msLocate, onSelect: whatIfShow,
+    onLocate: msLocate, onSelect: function(n){ whatIfShow(n); apprFollowNode(n); },
     onMenu: ctxShow, onExplode: explodeShow, onBridge: bridgeShow, onCardSteps: cardStepsShow, onChainClaim: chainClaimShow,
     onMargin: openMargin,
     onStudy: toggleStudy, onTables: tablesToggle, onWeigh: weighToggle, onLook: lookToggle, onStateChange: onMapState, topInset: orientInset, rightInset: dockInset, leftInset: panelInset,
@@ -3554,6 +3559,7 @@ document.addEventListener("click", function(e){
   e.preventDefault();
   Array.prototype.forEach.call($("apprbody").querySelectorAll("a.apl.on"), function(x){ x.classList.remove("on"); });
   a.classList.add("on");
+  APPR_GO_AT = Date.now();
   if (a.hasAttribute("data-claim")) apprGoClaim(a.getAttribute("data-claim"));
   else if (a.hasAttribute("data-state")) apprGoState(a.getAttribute("data-state"));
   else if (a.hasAttribute("data-table")) apprGoTable(a.getAttribute("data-table"));
@@ -3564,6 +3570,52 @@ document.addEventListener("keydown", function(e){
   var a = e.target && e.target.closest && e.target.closest("#apprbody a.apl");
   if (a) { e.preventDefault(); a.click(); }
 });
+/* FOLLOW THE MAP (ruling 4 of 18 Dec 2026, after the Bates pilot). The links above go from the report
+ * to the map; this goes back. Switched on, selecting a claim in Reasons, or a step or a state in the
+ * Mechanism view, brings the report to the first paragraph that names it, and marks that paragraph.
+ * - ONLY THE PANE MOVES (F3): the reader's place on the map is theirs.
+ * - NOTHING OF THE REPORT IS SHOWN IN THE MAP'S OWN PANELS (A7: an assessment stays apart), which is
+ *   why this is a switch on the pane rather than a card in the Mechanism view's step panel.
+ * - A SELECTION THE REPORT'S OWN LINK JUST MADE is not followed back: the reader is already there,
+ *   and the first paragraph naming the claim may be another one. */
+var APPR_FOLLOW_STORE = makeChoiceStore("ipsissima.apprfollow.v1");
+var APPR_FOLLOW = APPR_FOLLOW_STORE.ok ? APPR_FOLLOW_STORE.get() === "on" : false;
+var APPR_GO_AT = 0;
+function apprFollowSync(){
+  var b = $("apprfollow");
+  if (!b) return;
+  b.classList.toggle("on", !!APPR_FOLLOW);
+  b.setAttribute("aria-pressed", APPR_FOLLOW ? "true" : "false");
+}
+$("apprfollow").onclick = function(){
+  APPR_FOLLOW = !APPR_FOLLOW;
+  if (APPR_FOLLOW_STORE.ok) APPR_FOLLOW_STORE.set(APPR_FOLLOW ? "on" : "off");
+  if (!APPR_FOLLOW) Array.prototype.forEach.call($("apprbody").querySelectorAll(".apfollow"), function(x){ x.classList.remove("apfollow"); });
+  apprFollowSync();
+};
+apprFollowSync();
+/** Bring the report to the first paragraph naming one of `titles` (claims), or else the state
+ *  `state`, or else both ends of a step (`ends`, a pair of state ids) in one paragraph. */
+function apprFollow(titles, state, ends){
+  if (!APPR_FOLLOW || !PANES.appraisal || !APPRAISAL_DOC || Date.now() - APPR_GO_AT < 600) return;
+  var body = $("apprbody");
+  if (!body) return;
+  var want = {}, links = Array.prototype.slice.call(body.querySelectorAll("a.apl"));
+  (titles || []).forEach(function(t){ want[String(t).replace(/\s+/g, " ").trim()] = true; });
+  var blockOf = function(a){ return a.closest("li, p, blockquote, h1, h2, h3, h4, td") || a; };
+  var hit = links.filter(function(a){ return want[a.getAttribute("data-claim")]; })[0];
+  if (!hit && state) hit = links.filter(function(a){ return a.getAttribute("data-state") === state; })[0];
+  if (!hit && ends) hit = links.filter(function(a){
+    if (a.getAttribute("data-state") !== ends[0]) return false;
+    return !!blockOf(a).querySelector('a.apl[data-state="' + String(ends[1]).replace(/"/g, "") + '"]');
+  })[0];
+  Array.prototype.forEach.call(body.querySelectorAll(".apfollow"), function(x){ x.classList.remove("apfollow"); });
+  if (!hit) return;
+  var block = blockOf(hit);
+  block.classList.add("apfollow");
+  body.scrollTop += block.getBoundingClientRect().top - body.getBoundingClientRect().top - 16;
+}
+function apprFollowNode(n){ if (n && n.label) apprFollow([n.label]); }
 
 /* LAYOUTS — the whole state in one click, because the interesting combinations are few.
  *
@@ -3747,6 +3799,7 @@ function mechEnsure(){
   mechInsetSync();
   MECH = window.ArgdownMechanism.create($("mech"), CURRENT_GRAPH,
     { onClaim: mechShowClaim, appraisal: APPRAISAL_ON, helpLinks: true,
+      onSelect: function(x){ if (x) apprFollow(x.claims, x.state, x.state ? null : [x.from, x.to]); },
       onLayers: function(l){ setAppraisalOn(l.appraisal); },
       // THE READER'S SUPPOSITIONS ARE ONE RECORD (see SUPP), and the chart's right-click draws the
       // page's own menu, so the gesture and its look are the same in both arrangements.
@@ -7798,7 +7851,7 @@ function redrawFrom(graph){
   var keep = LIVE ? LIVE.getState() : null;
   if (LIVE) { LIVE.destroy(); LIVE = null; }
   LIVE = window.ArgdownLiveMap.createLiveMap($("map"), graph, {
-    controls: true, onLocate: msLocate, onMenu: ctxShow, onMargin: openMargin,
+    controls: true, onLocate: msLocate, onMenu: ctxShow, onMargin: openMargin, onSelect: apprFollowNode,
     onExplode: explodeShow, onBridge: bridgeShow, onCardSteps: cardStepsShow, onChainClaim: chainClaimShow,
     onStudy: toggleStudy, onTables: tablesToggle, onWeigh: weighToggle, onLook: lookToggle, onStateChange: onMapState, topInset: orientInset, rightInset: dockInset, leftInset: panelInset,
     barFolded: barFoldedNow(), onBarFold: rememberBarFold, helpLinks: true,

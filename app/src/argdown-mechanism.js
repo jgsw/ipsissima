@@ -6624,6 +6624,12 @@ function create(container, graph, opts) {
     // What was chosen is read from its heading: the panel opens at its top, not where the last one was scrolled.
     side.scrollTop = 0;
     applyFocus();
+    // The host hears what was chosen (the Appraisal pane's Follow): a state by its id, a step by
+    // its two states and the claims that state it.
+    if (opts.onSelect) opts.onSelect(!x ? null : x.state ? { state: x.state }
+      : x.edge ? { from: x.edge.from, to: x.edge.to,
+                   claims: x.edge.steps.filter(function (s) { return s.claim; }).map(function (s) { return s.claim.title; }) }
+      : null);
   }
   svg.addEventListener("click", function () { select(null); });
 

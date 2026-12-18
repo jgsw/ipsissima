@@ -228,16 +228,19 @@ if (!chromium) {
     }, files);
     // A MAP WITH ITS REPORT, AND A TEXT WITH PAGES. The map also carries two appraisal claims of its
     // own (still legal), for the tint and for Weigh.
-    // A short chain too, so that a table link can be followed from the Mechanism view.
+    // A short chain too (two steps, so it is drawn), for the links and Follow in the Mechanism view.
     const MAPX = MAP.replace("title: One of each", "title: One of each\ndefaults:\n    chapter: \"source/t.md\"\nmechanism:\n" +
-        "    states:\n        fee: {label: \"A fee\", role: intervention}\n        uptake: {label: \"Uptake\", role: outcome}") +
+        "    states:\n        fee: {label: \"A fee\", role: intervention}\n        uptake: {label: \"Uptake\"}\n" +
+        "        health: {label: \"Health\", role: outcome}") +
       '\n[Step]: A fee cuts uptake.\n    {causes: {from: fee, to: uptake, sign: "-", basis: asserted}}\n    +> [Main]\n' +
+      '\n[Step two]: Uptake brings health.\n    {causes: {from: uptake, to: health, sign: "+", basis: asserted}}\n    +> [Main]\n' +
       '\n# Appraisal {isGroup: true}\n\n' +
       '[Stated]\n    <- [Doubt]: The stated premise is doubtful. #appraisal {fidelity: "imputation", warrant: "x"}\n\n' +
       '[Account A]\n    <- [A is doubtful]: The appraiser\'s reason against A. #appraisal {fidelity: "imputation", warrant: "x"}\n';
     const SRC = "<!-- p.1 begins here -->\nThe first page of the text.\n\n<!-- p.2 begins here -->\nThe second page of the text.\n";
     const REPORT = "# Appraisal\n\nThe argument rests on \u2039Stated\u203a, which the text never defends (p. 2).\n\n" +
-      "The rival accounts are set out in [the accounts](#table:explains).\n\nAnd \u2039No such claim\u203a is named in error.\n";
+      "The rival accounts are set out in [the accounts](#table:explains).\n\nAnd \u2039No such claim\u203a is named in error.\n\n" +
+      "What counts as [uptake](#state:uptake) is left open.\n\nThe step \u2039Step\u203a runs from [a fee](#state:fee) to uptake.\n";
     await open([{ path: "one.argdown", text: MAPX }, { path: "one.appraisal.md", text: REPORT }, { path: "t.md", text: SRC }]);
     await settle(page, 900);
     // The walkthrough offers itself on a first map; a reader closes it.
@@ -270,6 +273,35 @@ if (!chromium) {
     await settle(page, 400);
     check(inMech && await page.locator("#tables").isVisible(), "a table link followed from the Mechanism view shows the table", "in Mechanism first: " + inMech);
     if (await page.locator("#tables").isVisible()) await page.locator('#tables [data-tables-close]').click();
+    // FOLLOW THE MAP (ruling 4 of 18 Dec 2026): off until asked for; then selecting on the map brings
+    // the report to the paragraph that names what was selected, and marks it.
+    // Mutations: drop apprFollowNode from Reasons' onSelect -> the claim is not followed; drop
+    // opts.onSelect from the Mechanism view's select -> the state and the step are not.
+    const fBtn = page.locator("#apprfollow");
+    check(await fBtn.isVisible() && await fBtn.getAttribute("aria-pressed") === "false", "the pane offers Follow, off");
+    await fBtn.click();
+    check(await fBtn.getAttribute("aria-pressed") === "true", "and a click turns it on");
+    const followed = () => page.locator("#apprbody .apfollow").first().innerText().catch(() => "");
+    await page.waitForTimeout(700);
+    await page.locator('#view [data-v="reasons"]').click();
+    await settle(page, 400);
+    await page.locator("#map .alm-n.alm-k-statement", { hasText: "A stated premise" }).first().locator(".alm-box").click({ position: { x: 12, y: 8 } });
+    await settle(page, 300);
+    check(/never defends/.test(await followed()), "selecting a claim in Reasons brings the report to its paragraph", await followed());
+    await page.locator('#view [data-v="mechanism"]').click();
+    await settle(page, 500);
+    await page.locator('#mech g[data-state="uptake"] >> visible=true').first().click();
+    await settle(page, 300);
+    check(/left open/.test(await followed()), "selecting a state brings the report to the paragraph that names it", await followed());
+    // A straight arrow's box has no height, which the locator reads as hidden: the mouse goes to its middle.
+    const arrow = await page.evaluate(() => { const r = document.querySelector('#mech g[data-edge="fee>uptake"]').getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; });
+    await page.mouse.click(arrow.x, arrow.y);
+    await settle(page, 300);
+    check(/runs from/.test(await followed()), "selecting a step brings the report to the paragraph naming its claim", await followed());
+    await fBtn.click();
+    check(await page.locator("#apprbody .apfollow").count() === 0, "turned off, the mark goes");
+    await page.locator('#view [data-v="reasons"]').click();
+    await settle(page, 300);
     check((await state()).bundle.includes("one.appraisal.md"), "a saved bundle carries the report");
     await page.locator('#appr [data-close="appraisal"]').click();
     await page.waitForTimeout(200);

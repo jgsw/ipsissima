@@ -1246,7 +1246,7 @@ and the spine and the depth ladder are measured towards the author's own theses 
 
 ## The Appraisal pane
 
-<p class="also" hidden>appraisal, report, critique, criticism, strengthening, verdict, links</p>
+<p class="also" hidden>appraisal, report, critique, criticism, strengthening, verdict, links, follow, evidence</p>
 
 An appraisal is a report on the text: its strongest criticisms, ranked, with the author's best
 reply to each and whether it succeeds, how the position could be strengthened, and where a
@@ -1263,6 +1263,15 @@ Its references are links into the map:
 
 A claim the map does not have is shown greyed: the map has changed since the report was written.
 The checker reports it too, with every quotation the report gets wrong.
+
+**Follow**, in the pane's header, goes the other way. Switch it on, and selecting a claim in
+**Reasons**, or a step or a state in **Mechanism**, brings the report to the first paragraph that
+names it and marks that paragraph. Only the report moves; the map stays where you put it. It is off
+until you switch it on, and remembered once you have.
+
+An appraisal may also test the mechanism against evidence from outside the text, if whoever asked
+for it chose that: a card for each step, giving what the text says, what other studies found, and
+how far each carries to the step.
 
 ## Where to look
 
