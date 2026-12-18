@@ -38,7 +38,7 @@ Cowork session started straight away may not see it yet.
 ## Requirements
 
 - [uv](https://docs.astral.sh/uv/), which starts the server. The plugin runs
-  `uvx --from unpetrify==0.1.0 unpetrify-mcp`, so the first start downloads that exact release of
+  `uvx --from unpetrify==0.1.1 unpetrify-mcp`, so the first start downloads that exact release of
   [unpetrify](https://pypi.org/project/unpetrify/) and its dependencies from PyPI.
 - Optional: [Tesseract](https://github.com/tesseract-ocr/tesseract) and
   [OCRmyPDF](https://ocrmypdf.readthedocs.io) to read scanned PDFs, and

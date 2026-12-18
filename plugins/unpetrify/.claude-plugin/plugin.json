@@ -1,7 +1,7 @@
 {
   "name": "unpetrify",
   "displayName": "Unpetrify",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Get the text out of a PDF, scanned ones included, as Markdown that keeps its paragraphs, headings, footnotes and page numbers, and says what it could not do.",
   "author": {
     "name": "James Wilson",

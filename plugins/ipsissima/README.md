@@ -37,7 +37,7 @@ Cowork session started straight away may not see it yet.
 ## Requirements
 
 - [uv](https://docs.astral.sh/uv/), which starts the server. The plugin runs
-  `uvx ipsissima-mcp==0.5.0`, so the first start downloads that exact release of
+  `uvx ipsissima-mcp==0.5.1`, so the first start downloads that exact release of
   [ipsissima-mcp](https://pypi.org/project/ipsissima-mcp/) and its dependencies from PyPI.
 - [Node.js](https://nodejs.org), any current version, for checking maps.
 - Optional: [Tesseract](https://github.com/tesseract-ocr/tesseract) and

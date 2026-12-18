@@ -51,6 +51,7 @@ if (versions.length !== 1)
 {
   const u = {
     "unpetrify/pyproject.toml":            (read("unpetrify/pyproject.toml").match(/^version\s*=\s*"([^"]+)"/m) || [])[1],
+    "unpetrify/manifest.json":             JSON.parse(read("unpetrify/manifest.json")).version,
     "plugins/unpetrify/.claude-plugin/plugin.json": JSON.parse(read("plugins/unpetrify/.claude-plugin/plugin.json")).version,
     "plugins/unpetrify/.mcp.json (pin)":   (JSON.parse(read("plugins/unpetrify/.mcp.json")).mcpServers.unpetrify.args.join(" ").match(/unpetrify==(\S+)/) || [])[1]
   };

@@ -2,7 +2,7 @@
   "mcpServers": {
     "unpetrify": {
       "command": "uvx",
-      "args": ["--from", "unpetrify==0.1.0", "unpetrify-mcp"]
+      "args": ["--from", "unpetrify==0.1.1", "unpetrify-mcp"]
     }
   }
 }

@@ -1,7 +1,7 @@
 {
   "name": "ipsissima",
   "displayName": "Ipsissima",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "description": "Turn a document into an Argdown map that cites it (its argument, the causal chain it sets out, the comparisons it draws) and check the map against the text word for word.",
   "author": {
     "name": "James Wilson",

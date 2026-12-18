@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "unpetrify"
-version = "0.1.0"
+version = "0.1.1"
 description = "Get the text out of a PDF -- scans included -- as Markdown that keeps paragraphs, headings, footnotes and page numbers, and says what it could not do."
 readme = "README.md"
 # 3.11 for the reason ipsissima-mcp gives: onnxruntime publishes wheels for cp311 upwards only.

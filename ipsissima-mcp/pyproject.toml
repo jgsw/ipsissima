@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "ipsissima-mcp"
-version = "0.5.0"
+version = "0.5.1"
 description = "Turn a document into an Argdown map that cites it — its argument, the causal chain it sets out, the comparisons it draws — and check the map against the text."
 readme = "README.md"
 # 3.11, NOT 3.10, and the reason is onnxruntime rather than anything in this code. Current
@@ -41,7 +41,7 @@ classifiers = [
 # as well because modules on this side open PDFs themselves (the Zotero ranking reads a text layer).
 dependencies = [
   "mcp>=2.3.0",
-  "unpetrify>=0.1.0",
+  "unpetrify>=0.1.1",
   "pymupdf>=1.28.2",
   "pyyaml>=6.0.3",
 ]
@@ -84,7 +84,7 @@ where = ["src"]
 ipsissima_mcp = ["vendor/*.mjs", "vendor/*.md", "docs/*.md", "profile.json"]
 
 # IN A CHECKOUT, UNPETRIFY IS THE ONE BESIDE THIS, editable, so a change to the converter is seen
-# here without a release. Only uv reads this table; the wheel says `unpetrify>=0.1.0` and gets it
+# here without a release. Only uv reads this table; the wheel says `unpetrify>=0.1.1` and gets it
 # from PyPI, and the .mcpb carries the source (build_mcpb.mjs).
 [tool.uv.sources]
 unpetrify = { path = "../unpetrify", editable = true }
