@@ -395,7 +395,7 @@ def _evidence_option(maps):
             has_mech = None
     what = ("test the mechanism against the evidence: for the three or four causal steps most rests "
             "on, read the text's own references, then independent studies, then evidence at scale, "
-            "and write a card for each step in the report. It searches the web (titles and claims "
+            "and write a section for each step in the report. It searches the web (titles and claims "
             "only, never the user's text); the user's Zotero library is read first, and for papers "
             "it lacks the user is given a reading list of DOIs to add to Zotero and save through "
             "their own access, rather than having them downloaded")

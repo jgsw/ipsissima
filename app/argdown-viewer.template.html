@@ -3613,8 +3613,8 @@ function apprFollow(titles, state, ends){
   if (!hit) return;
   var block = blockOf(hit);
   block.classList.add("apfollow");
-  // A HEADING RIGHT ABOVE THE PARAGRAPH comes into view with it: a card's step is its first paragraph,
-  // and brought to the top alone it left the card's own heading cut off by the pane's edge (18 Dec).
+  // A HEADING RIGHT ABOVE THE PARAGRAPH comes into view with it: a step's section opens with its first paragraph,
+  // and brought to the top alone it left the section's own heading cut off by the pane's edge (18 Dec).
   var prev = block.previousElementSibling, top = prev && /^H[1-4]$/.test(prev.tagName) ? prev : block;
   body.scrollTop += top.getBoundingClientRect().top - body.getBoundingClientRect().top - 8;
 }

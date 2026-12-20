@@ -156,12 +156,15 @@ Tell the user that this adds the records only. For the full texts, they open eac
 in through their institution and save it with the Zotero Connector. Zotero's Find Available PDF
 adds open-access copies. Ask them to say when they have saved what they can, or to go on without.
 Then read each work from the file `zotero_lookup` names. For a work they could not get, read what
-the web offers openly. If that is only the abstract, say so on the card.
+the web offers openly. If that is only the abstract, say so in the step's section.
 
-**The cards go in the report**, in a section of their own after the ranked criticisms. A finding
-strong enough to rank among the criticisms is ranked there as well, with a pointer to its card.
+**The evidence goes in the report**, in a part of its own after the ranked criticisms, with a
+numbered section for each step. A finding strong enough to rank among the criticisms is ranked there
+as well, with a pointer to its section ("section 3"). Call them sections, not cards: Ipsissima's
+cards are things on screen (a paragraph in the Exposition view, Study's prompts), and these are
+headings in a report.
 
-**One card for each step:**
+**One section for each step,** under the same five headings:
 - **The step:** its claim as ‹title›, and the two states it joins as state links.
 - **What the text says:** quoted, with the page, and the evidence the text gives for it.
 - **Outside the text:** each source, marked by kind (*the same study*, *another study*, *at scale*)
@@ -173,7 +176,7 @@ strong enough to rank among the criticisms is ranked there as well, with a point
     to here scheme by name (`argdown_method("mechanism-parallel")` lists them): is the mechanism
     of action present here; are its support factors; is there a counteracting mechanism here that
     was absent there. Where the map has a From there to here bridge for the step, these are that
-    bridge's critical questions, and the card answers them.
+    bridge's critical questions, and the section answers them.
 - **Looked for, not found:** what was sought and could not be read, and any secondary source.
 - **Verdict:** for the step alone. Say whether the finding is a weakness of the text, a limit of the
   reconstruction, or both.
@@ -185,7 +188,7 @@ each source in full, with what was read of it.
 **A secondary source is a pointer, not evidence.** A summary by someone else (a research centre's
 digest, a review that reports a study's figures) may say that a primary source exists and roughly
 what it finds. Put it under "Looked for, not found", naming the primary. Its figures stay out of the
-card, and it never carries a verdict: nothing in it can be checked against the work it reports.
+section, and it never carries a verdict: nothing in it can be checked against the work it reports.
 
 ## Handing it over
 

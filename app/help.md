@@ -1270,7 +1270,7 @@ names it and marks that paragraph. Only the report moves; the map stays where yo
 until you switch it on, and remembered once you have.
 
 An appraisal may also test the mechanism against evidence from outside the text, if whoever asked
-for it chose that: a card for each step, giving what the text says, what other studies found, and
+for it chose that: a section of the report for each step, giving what the text says, what other studies found, and
 how far each carries to the step. Papers your Zotero library does not hold are not downloaded for
 you: you are given a list to add to Zotero and save through your own library's access.
 
