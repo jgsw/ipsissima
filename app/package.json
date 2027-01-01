@@ -24,16 +24,16 @@
     "@codemirror/lint": "^6.9.8",
     "@codemirror/search": "^6.7.3",
     "@codemirror/state": "^6.7.6",
-    "@codemirror/view": "^6.44.2",
+    "@codemirror/view": "^6.44.5",
     "@lezer/highlight": "^1.2.5",
     "codemirror": "^6.0.2",
-    "docx": "^9.16.1",
+    "docx": "^9.22.0",
     "esbuild": "^0.28.2",
-    "js-yaml": "^5.5.0",
-    "markdown-it": "^15.0.3",
-    "markdown-it-footnote": "^4.0.0",
-    "playwright": "^1.65.1",
-    "typescript": "^7.0"
+    "js-yaml": "^5.6.2",
+    "markdown-it": "^15.2.2",
+    "markdown-it-footnote": "^4.2.0",
+    "playwright": "^1.66.1",
+    "typescript": "^7.1"
   },
   "overrides": {
     "lodash-es": "^4.18.1",
