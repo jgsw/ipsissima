@@ -1246,7 +1246,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-js-yaml 5.5.0 — MIT
+js-yaml 5.6.2 — MIT
 -------------------
 
 (The MIT License)
